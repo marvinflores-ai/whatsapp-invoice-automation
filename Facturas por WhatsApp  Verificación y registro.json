@@ -1,0 +1,885 @@
+{
+  "name": "WhatsApp Invoice Automation - Verificación y registro",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waha-facturas",
+        "options": {}
+      },
+      "id": "7f015746-5e4b-41b5-9b70-353aae294c04",
+      "name": "Webhook WAHA",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        6048,
+        832
+      ],
+      "webhookId": "a1000000-0000-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f01",
+              "name": "evento",
+              "value": "={{ $json.body.event }}",
+              "type": "string"
+            },
+            {
+              "id": "f02",
+              "name": "chatId",
+              "value": "={{ $json.body.payload.from }}",
+              "type": "string"
+            },
+            {
+              "id": "f03",
+              "name": "fromMe",
+              "value": "={{ $json.body.payload.fromMe }}",
+              "type": "boolean"
+            },
+            {
+              "id": "f04",
+              "name": "hasMedia",
+              "value": "={{ $json.body.payload.hasMedia }}",
+              "type": "boolean"
+            },
+            {
+              "id": "f05",
+              "name": "mimetype",
+              "value": "={{ $json.body.payload.media?.mimetype || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f06",
+              "name": "mediaUrl",
+              "value": "={{ $json.body.payload.media?.url || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f07",
+              "name": "nombre",
+              "value": "={{ $json.body.payload._data?.notifyName || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f08",
+              "name": "waha_url",
+              "value": "https://YOUR-WAHA-URL",
+              "type": "string"
+            },
+            {
+              "id": "f09",
+              "name": "waha_session",
+              "value": "default",
+              "type": "string"
+            },
+            {
+              "id": "f10",
+              "name": "waha_api_key",
+              "value": "YOUR_WAHA_API_KEY",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a7f6084a-f1bc-43a1-9143-6206429c6c1f",
+      "name": "Preparar datos",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        6288,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c01",
+              "leftValue": "={{ $json.evento }}",
+              "rightValue": "message",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c02",
+              "leftValue": "={{ $json.fromMe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6c5adc5f-7ef8-4e1e-b868-d9c189f39bd4",
+      "name": "Filtro anti-bucle",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        6512,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c03",
+              "leftValue": "={{ $json.mimetype }}",
+              "rightValue": "application/pdf",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c04",
+              "leftValue": "={{ $json.mimetype }}",
+              "rightValue": "image/",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "dd28db73-3c38-40f3-9ecd-39fd8a9a45bf",
+      "name": "¿Es PDF o imagen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        6720,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.mediaUrl.replace('http://localhost:8080', $('Preparar datos').first().json.waha_url) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Preparar datos').first().json.waha_api_key }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "e644c625-4ad8-4db2-bd0e-1f177b56e71c",
+      "name": "Descargar archivo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6944,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "destinationKey": "base64",
+        "options": {}
+      },
+      "id": "d9e83a63-38fc-44e5-af30-44d59480603d",
+      "name": "Convertir a base64",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        7168,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $('Preparar datos').first().json;\nconst b64 = $input.first().json.base64;\n\nconst prompt = `Eres un asistente que lee facturas electrónicas FEL de Guatemala.\nRevisa el documento y responde SOLO con un objeto JSON con estas llaves:\n{\n  \"es_factura\": true/false,\n  \"legible\": true/false,\n  \"numero_autorizacion\": \"UUID de autorización SAT o vacío\",\n  \"serie\": \"\",\n  \"numero\": \"\",\n  \"nit_emisor\": \"\",\n  \"emisor\": \"\",\n  \"nit_receptor\": \"\",\n  \"fecha\": \"AAAA-MM-DD\",\n  \"moneda\": \"GTQ\",\n  \"total\": 0\n}\nSi el documento no es una factura o no se puede leer, pon es_factura o legible en false.`;\n\nconst archivo = d.mimetype === 'application/pdf'\n  ? { type: 'input_file', filename: 'factura.pdf', file_data: `data:application/pdf;base64,${b64}` }\n  : { type: 'input_image', image_url: `data:${d.mimetype};base64,${b64}` };\n\nreturn [{\n  json: {\n    body: {\n      model: 'gpt-4.1-mini',\n      input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }, archivo] }],\n      text: { format: { type: 'json_object' } }\n    }\n  }\n}];"
+      },
+      "id": "3064755c-3251-4474-aaea-f47b0f0a62df",
+      "name": "Armar petición IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7392,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "09ef1a66-7c2e-4bcf-a6c7-05df3315bf80",
+      "name": "Extraer datos con IA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        7600,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nlet texto = r.output_text;\nif (!texto) {\n  texto = (r.output || [])\n    .flatMap(o => o.content || [])\n    .filter(c => c.type === 'output_text')\n    .map(c => c.text)\n    .join('');\n}\n\nlet f;\ntry { f = JSON.parse(texto); } catch (e) { f = { es_factura: false, legible: false }; }\n\nconst d = $('Preparar datos').first().json;\n\n// Clave única: el número de autorización FEL; si no viene, NIT + serie + número\nconst clave = (f.numero_autorizacion && f.numero_autorizacion.trim())\n  ? f.numero_autorizacion.trim().toUpperCase()\n  : `${(f.nit_emisor || '').replace(/\\W/g, '')}-${f.serie || ''}-${f.numero || ''}`.toUpperCase();\n\nreturn [{\n  json: {\n    ...f,\n    clave,\n    chatId: d.chatId,\n    remitente: d.nombre,\n    fecha_recepcion: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "45132a6d-5f60-4a4d-bf85-c494ba9da1ad",
+      "name": "Interpretar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7824,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c05",
+              "leftValue": "={{ $json.es_factura }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c06",
+              "leftValue": "={{ $json.legible }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "73ede421-ff75-4208-96cb-9f88f0b75004",
+      "name": "¿Correcto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        8048,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Preparar datos').first().json.waha_url }}/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Preparar datos').first().json.waha_api_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: $('Preparar datos').first().json.waha_session, chatId: $('Preparar datos').first().json.chatId, text: 'Hola 👋 El documento que enviaste no es válido o no se puede leer. Solo recibimos facturas en PDF o imagen clara. Por favor envíala de nuevo.' }) }}",
+        "options": {}
+      },
+      "id": "3c2492ff-fb6b-4631-8294-42174e8bbf57",
+      "name": "WhatsApp: documento no válido",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        8272,
+        1056
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "FACTURAS",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Clave",
+              "lookupValue": "={{ $('Interpretar respuesta').first().json.clave }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "051cc6dc-6106-4430-b2ad-8586d0e4960a",
+      "name": "Consultar base de datos",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        8272,
+        640
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c07",
+              "leftValue": "={{ $json.Clave }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "95ac62a8-e6e4-4953-9f2f-ef8409ba20e3",
+      "name": "¿Registro nuevo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        8480,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "FACTURAS",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Clave": "={{ $('Interpretar respuesta').first().json.clave }}",
+            "Serie": "={{ $('Interpretar respuesta').first().json.serie }}",
+            "Numero": "={{ $('Interpretar respuesta').first().json.numero }}",
+            "NIT emisor": "={{ $('Interpretar respuesta').first().json.nit_emisor }}",
+            "Emisor": "={{ $('Interpretar respuesta').first().json.emisor }}",
+            "Fecha factura": "={{ $('Interpretar respuesta').first().json.fecha }}",
+            "Moneda": "={{ $('Interpretar respuesta').first().json.moneda }}",
+            "Total": "={{ $('Interpretar respuesta').first().json.total }}",
+            "WhatsApp": "={{ $('Interpretar respuesta').first().json.chatId }}",
+            "Enviado por": "={{ $('Interpretar respuesta').first().json.remitente }}",
+            "Fecha recepcion": "={{ $('Interpretar respuesta').first().json.fecha_recepcion }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Clave",
+              "displayName": "Clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Serie",
+              "displayName": "Serie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Numero",
+              "displayName": "Numero",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NIT emisor",
+              "displayName": "NIT emisor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Emisor",
+              "displayName": "Emisor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fecha factura",
+              "displayName": "Fecha factura",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Moneda",
+              "displayName": "Moneda",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "WhatsApp",
+              "displayName": "WhatsApp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Enviado por",
+              "displayName": "Enviado por",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fecha recepcion",
+              "displayName": "Fecha recepcion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4e6aec26-be14-4aa5-be4a-c6af2544c74c",
+      "name": "Registrar factura",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        8704,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Preparar datos').first().json.waha_url }}/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Preparar datos').first().json.waha_api_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: $('Preparar datos').first().json.waha_session, chatId: $('Preparar datos').first().json.chatId, text: 'ℹ️ Esta factura ya se encuentra registrada (Serie ' + $('Interpretar respuesta').first().json.serie + ', No. ' + $('Interpretar respuesta').first().json.numero + '). No es necesario enviarla de nuevo.' }) }}",
+        "options": {}
+      },
+      "id": "4cd149c1-4c12-48d5-b05d-f49a1db6e8bf",
+      "name": "WhatsApp: ya registrada",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        8704,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Preparar datos').first().json.waha_url }}/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Preparar datos').first().json.waha_api_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: $('Preparar datos').first().json.waha_session, chatId: $('Preparar datos').first().json.chatId, text: '✅ Recibimos tu factura ' + $('Interpretar respuesta').first().json.serie + '-' + $('Interpretar respuesta').first().json.numero + ' de ' + $('Interpretar respuesta').first().json.emisor + ' por Q' + $('Interpretar respuesta').first().json.total + '. Queda pendiente la confirmación de contabilidad, mantente atento.' }) }}",
+        "options": {}
+      },
+      "id": "3d092d09-def4-4503-a4b3-947fa5fa988a",
+      "name": "WhatsApp: factura recibida",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        8928,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "accounting@example.com",
+        "subject": "=Nueva factura recibida: {{ $('Interpretar respuesta').first().json.serie }}-{{ $('Interpretar respuesta').first().json.numero }} ({{ $('Interpretar respuesta').first().json.emisor }})",
+        "emailType": "text",
+        "message": "=Se registró una nueva factura enviada por WhatsApp.\n\nEmisor: {{ $('Interpretar respuesta').first().json.emisor }}\nNIT emisor: {{ $('Interpretar respuesta').first().json.nit_emisor }}\nSerie: {{ $('Interpretar respuesta').first().json.serie }}\nNúmero: {{ $('Interpretar respuesta').first().json.numero }}\nFecha: {{ $('Interpretar respuesta').first().json.fecha }}\nTotal: {{ $('Interpretar respuesta').first().json.moneda }} {{ $('Interpretar respuesta').first().json.total }}\nAutorización: {{ $('Interpretar respuesta').first().json.numero_autorizacion }}\n\nEnviada por: {{ $('Interpretar respuesta').first().json.remitente }} ({{ $('Interpretar respuesta').first().json.chatId }})",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Sistema de facturas"
+        }
+      },
+      "id": "077ad649-8225-49c4-ba59-e60e3a64acf4",
+      "name": "Correo a contabilidad",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        8928,
+        640
+      ],
+      "webhookId": "915b2d07-abe7-4699-8376-0ded06785978"
+    },
+    {
+      "parameters": {
+        "content": "# Recepción y validación\nRecibe facturas por WhatsApp y valida el formato",
+        "height": 960,
+        "width": 928,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        5968,
+        416
+      ],
+      "typeVersion": 1,
+      "id": "4feedda7-86ad-4fd5-8f82-767382f4a437",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "# Extracción con IA\nLee PDF o imagen y extrae los datos de la factura",
+        "height": 960,
+        "width": 1216,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        6912,
+        416
+      ],
+      "typeVersion": 1,
+      "id": "93114afc-152d-46d7-be7b-242bd03a3d22",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "# Validación:\nRevisa si la factura ya estaba registrada",
+        "height": 944,
+        "width": 432,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        8176,
+        416
+      ],
+      "typeVersion": 1,
+      "id": "f4dc4803-61d7-4870-9ca5-b49efb69cb36",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "# Registro y aviso\nGuarda en Google Sheets, confirma por WhatsApp y avisa a contabilidad",
+        "height": 960,
+        "width": 432
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        8640,
+        416
+      ],
+      "typeVersion": 1,
+      "id": "88352005-4c84-42a6-8332-227f66b60460",
+      "name": "Sticky Note4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook WAHA": {
+      "main": [
+        [
+          {
+            "node": "Preparar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar datos": {
+      "main": [
+        [
+          {
+            "node": "Filtro anti-bucle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro anti-bucle": {
+      "main": [
+        [
+          {
+            "node": "¿Es PDF o imagen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es PDF o imagen?": {
+      "main": [
+        [
+          {
+            "node": "Descargar archivo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp: documento no válido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar archivo": {
+      "main": [
+        [
+          {
+            "node": "Convertir a base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir a base64": {
+      "main": [
+        [
+          {
+            "node": "Armar petición IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar petición IA": {
+      "main": [
+        [
+          {
+            "node": "Extraer datos con IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer datos con IA": {
+      "main": [
+        [
+          {
+            "node": "Interpretar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar respuesta": {
+      "main": [
+        [
+          {
+            "node": "¿Correcto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Correcto?": {
+      "main": [
+        [
+          {
+            "node": "Consultar base de datos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp: documento no válido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar base de datos": {
+      "main": [
+        [
+          {
+            "node": "¿Registro nuevo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Registro nuevo?": {
+      "main": [
+        [
+          {
+            "node": "Registrar factura",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp: ya registrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar factura": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: factura recibida",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Correo a contabilidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}
