@@ -8,9 +8,8 @@ Automated workflow that receives invoices through WhatsApp, reads them with AI, 
 
 ## 🎬 Demo
 
-https://github.com/user-attachments/assets/REPLACE_WITH_VIDEO_LINK
 
-*Drag the demo video (MP4, under 10 MB) into this section while editing the README on GitHub and it will be embedded automatically.*
+https://youtu.be/3aODf44gl2w
 
 ---
 
